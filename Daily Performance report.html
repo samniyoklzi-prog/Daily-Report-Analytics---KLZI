@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Report Dashboard with CSV Upload</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --info-gradient: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            --dark-gradient: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            --light-gradient: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            --purple-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --orange-gradient: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            --green-gradient: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            --blue-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --pink-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            --cyber-glow: 0 0 20px rgba(102, 126, 234, 0.3);
+            --neon-shadow: 0 0 30px rgba(118, 75, 162, 0.4);
+            
+            /* BJ Report Theme Colors */
+            --overall-theme: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --swa-theme: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --standard-theme: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --premium-theme: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(102, 126, 234, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.15),
+                0 0 0 1px rgba(255, 255, 255, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            overflow: visible;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: linear-gradient(350deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            padding: 40px 30px;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 1200px;
+            height: 1200px;
+            background-image:
+                radial-gradient(circle, rgba(255,255,255,0.25) 10%, transparent 5%),
+                radial-gradient(circle, rgba(255,255,255,0.25) 10%, transparent 5%);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: rotateDots 60s linear infinite;
+            z-index: 0;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        @keyframes rotateDots {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to   { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .header, .content {
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(-30px, -30px) rotate(120deg); }
+            66% { transform: translate(30px, -20px) rotate(240deg); }
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            font-weight: 800;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            position: relative;
+            z-index: 2;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.95;
+            position: relative;
+            z-index: 2;
+            font-weight: 500;
+        }
+
+        .controls {
+            padding: 40px 30px;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            position: relative;
+            z-index: 100;
+            overflow: visible;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .upload-section {
+            background: linear-gradient(135deg, #fef7ff 0%, #f3e8ff 100%);
+            border: 2px dashed #a855f7;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-section:hover {
+            border-color: #7c3aed;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(168, 85, 247, 0.2);
+        }
+
+        .upload-section.drag-over {
+            border-color: #7c3aed;
+            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+            transform: scale(1.02);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 15px 0;
+        }
+
+        .file-input {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+        }
+
+        .file-input-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(168, 85, 247, 0.3);
+        }
+
+        .csv-preview {
+            margin-top: 20px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 16px;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.6s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(67, 233, 123, 0.3);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(67, 233, 123, 0.4);
+        }
+
+        .btn-upload {
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(168, 85, 247, 0.3);
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(168, 85, 247, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        #reportType {
+            padding: 14px 20px;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1000;
+            min-width: 280px;
+        }
+
+        #bjFilter {
+            padding: 14px 20px;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1000;
+            min-width: 180px;
+        }
+
+        #reportType:focus, #bjFilter:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(250, 112, 154, 0.5);
+            z-index: 1001;
+        }
+
+        #reportType option, #bjFilter option {
+            background: white;
+            color: #333;
+            padding: 12px 16px;
+            font-weight: 600;
+            border: none;
+        }
+
+        #reportType option:hover, #bjFilter option:hover {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .status {
+            text-align: center;
+            padding: 25px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 15px;
+            margin: 20px;
+        }
+
+        .status.loading {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #2c3e50;
+        }
+
+        .status.success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .report-container {
+            padding: 40px 30px;
+            min-height: 400px;
+        }
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 3px solid transparent;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(135deg, #667eea, #764ba2) border-box;
+            border-image: linear-gradient(135deg, #667eea, #764ba2) 1;
+        }
+
+        .report-title {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+
+        .report-date {
+            color: #6b7280;
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 50px;
+        }
+
+        .metric-card {
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card:nth-child(1) {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .metric-card:nth-child(2) {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .metric-card:nth-child(3) {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .metric-card:nth-child(4) {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .metric-card:hover::before {
+            opacity: 1;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .metric-value {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .metric-label {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            opacity: 0.95;
+        }
+
+        .chart-container {
+            margin-top: 40px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.9) 100%);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.1),
+                0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .data-table, .hourly-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 30px;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            font-size: 14px;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 12px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 12px;
+            line-height: 1.4;
+            border: none;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .data-table th:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #805ad5 100%);
+        }
+
+        .hourly-table th {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 16px 12px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 12px;
+            line-height: 1.4;
+            border: none;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .hourly-table th:hover {
+            background: linear-gradient(135deg, #38b2ac 0%, #319795 100%);
+        }
+
+        .hourly-table td {
+            padding: 14px 10px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .hourly-table .driver-name {
+            text-align: left;
+            font-weight: 700;
+            max-width: 200px;
+            color: #1f2937;
+            background-color: transparent;
+        }
+
+        .hourly-table .percentage {
+            font-weight: 700;
+        }
+
+        .hourly-table .total-row {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            font-weight: 700;
+        }
+
+        .hourly-table .total-row td {
+            border: none;
+            padding: 16px 12px;
+            color: white;
+            font-weight: 700;
+        }
+
+        .hourly-table tr:nth-child(even):not(.total-row) {
+            background: linear-gradient(135deg, rgba(0,0,0,0.02) 0%, rgba(0,40,50,0.02) 100%);
+        }
+
+        .hourly-table tr:hover:not(.total-row) {
+            background: linear-gradient(135deg, rgba(79,172,254,0.08) 0%, rgba(0,242,254,0.08) 100%);
+            transform: scale(1.01);
+        }
+
+        .sort-icon {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            opacity: 0.7;
+            transition: all 0.3s ease;
+        }
+
+        .sort-icon.active {
+            opacity: 1;
+            animation: pulse 1s infinite;
+        }
+
+        .data-table td {
+            padding: 14px 10px;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .data-table .driver-name {
+            text-align: left;
+            font-weight: 700;
+            max-width: 200px;
+            background: linear-gradient(135deg, #667eea 20%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .data-table .percentage {
+            font-weight: 700;
+        }
+
+        .data-table .total-row {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 700;
+        }
+
+        .data-table .total-row td {
+            border: none;
+            padding: 16px 12px;
+            color: white;
+            font-weight: 700;
+        }
+
+        .data-table tr:nth-child(even):not(.total-row) {
+            background: linear-gradient(135deg, rgba(102,126,234,0.02) 0%, rgba(118,75,162,0.02) 100%);
+        }
+
+        .data-table tr:hover:not(.total-row) {
+            background: linear-gradient(135deg, rgba(102,126,234,0.08) 0%, rgba(118,75,162,0.08) 100%);
+            transform: scale(1.01);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+            50% { opacity: 0.7; transform: translateY(-50%) scale(1.1); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.6); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Enhanced Performance Indicators */
+        .performance-excellent {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%) !important;
+            color: white !important;
+            padding: 6px 12px !important;
+            border-radius: 15px !important;
+            box-shadow: 0 0 15px rgba(67, 233, 123, 0.5) !important;
+            animation: glow-green 2s ease-in-out infinite alternate !important;
+        }
+
+        .performance-good {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
+            color: white !important;
+            padding: 6px 12px !important;
+            border-radius: 15px !important;
+            box-shadow: 0 0 15px rgba(79, 172, 254, 0.5) !important;
+        }
+
+        .performance-average {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: white !important;
+            padding: 6px 12px !important;
+            border-radius: 15px !important;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.4) !important;
+        }
+
+        .performance-below {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%) !important;
+            color: #8b4513 !important;
+            padding: 6px 12px !important;
+            border-radius: 15px !important;
+            box-shadow: 0 0 15px rgba(252, 182, 159, 0.4) !important;
+        }
+
+        .performance-poor {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%) !important;
+            color: white !important;
+            padding: 6px 12px !important;
+            border-radius: 15px !important;
+            box-shadow: 0 0 15px rgba(250, 112, 154, 0.5) !important;
+            animation: pulse-warning 2s infinite !important;
+        }
+
+        @keyframes glow-green {
+            from { box-shadow: 0 0 15px rgba(67, 233, 123, 0.5); }
+            to { box-shadow: 0 0 25px rgba(67, 233, 123, 0.8); }
+        }
+
+        @keyframes pulse-warning {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @media (max-width: 768px) {
+            .control-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .data-table, .hourly-table {
+                font-size: 12px;
+            }
+
+            .data-table th, .hourly-table th {
+                font-size: 10px;
+                padding: 12px 6px;
+            }
+
+            .data-table td, .hourly-table td {
+                padding: 10px 6px;
+                font-size: 11px;
+            }
+
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+
+        /* Loading Animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .csv-info {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            border: 2px solid #0ea5e9;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .csv-info h4 {
+            color: #0c4a6e;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .csv-info p {
+            color: #075985;
+            margin: 5px 0;
+            font-weight: 500;
+        }
+        
+        /* BJ Filter Styles */
+        .bj-filter-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .bj-filter-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .bj-filter-btn.active {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+        
+        .bj-filter-btn.overall {
+            background: var(--overall-theme);
+            color: white;
+        }
+        
+        .bj-filter-btn.swa {
+            background: var(--swa-theme);
+            color: white;
+        }
+        
+        .bj-filter-btn.standard {
+            background: var(--standard-theme);
+            color: white;
+        }
+        
+        .bj-filter-btn.premium {
+            background: var(--premium-theme);
+            color: white;
+        }
+        
+        /* BJ Report Theme Styles */
+        .report-overall .report-header {
+            border-image: linear-gradient(135deg, #667eea, #764ba2) 1;
+        }
+        
+        .report-overall .report-title {
+            background: var(--overall-theme);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .report-overall .data-table th {
+            background: var(--overall-theme);
+        }
+        
+        .report-overall .data-table th:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #805ad5 100%);
+        }
+        
+        .report-overall .data-table .total-row {
+            background: var(--overall-theme);
+        }
+        
+        .report-swa .report-header {
+            border-image: linear-gradient(135deg, #4facfe, #00f2fe) 1;
+        }
+        
+        .report-swa .report-title {
+            background: var(--swa-theme);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .report-swa .data-table th {
+            background: var(--swa-theme);
+        }
+        
+        .report-swa .data-table th:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+        }
+        
+        .report-swa .data-table .total-row {
+            background: var(--swa-theme);
+        }
+        
+        .report-standard .report-header {
+            border-image: linear-gradient(135deg, #43e97b, #38f9d7) 1;
+        }
+        
+        .report-standard .report-title {
+            background: var(--standard-theme);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .report-standard .data-table th {
+            background: var(--standard-theme);
+        }
+        
+        .report-standard .data-table th:hover {
+            background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+        }
+        
+        .report-standard .data-table .total-row {
+            background: var(--standard-theme);
+        }
+        
+        .report-premium .report-header {
+            border-image: linear-gradient(135deg, #fa709a, #fee140) 1;
+        }
+        
+        .report-premium .report-title {
+            background: var(--premium-theme);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .report-premium .data-table th {
+            background: var(--premium-theme);
+        }
+        
+        .report-premium .data-table th:hover {
+            background: linear-gradient(135deg, #f43f5e 0%, #f59e0b 100%);
+        }
+        
+        .report-premium .data-table .total-row {
+            background: var(--premium-theme);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Daily Report Analytics - KLZI</h1>
+            <p>Upload CSV files and sync with Google Sheets for instant analytics!</p>
+        </div>
+
+        <div class="controls">
+            <!-- CSV Upload Section -->
+            <div class="upload-section" id="uploadSection">
+                <h3 style="color: #7c3aed; margin-bottom: 15px; font-size: 1.5rem; font-weight: 700;">📁 Upload File</h3>
+                <p style="color: #6b46c1; margin-bottom: 20px; font-weight: 500;">Drag and drop your file here or click to browse</p>
+                
+                <div class="file-input-wrapper">
+                    <input type="file" id="csvFile" class="file-input" accept=".csv,.xlsx,.xls" />
+                    <label for="csvFile" class="file-input-label">
+                        📂 Choose File
+                    </label>
+                </div>
+                
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                
+                <div class="csv-info" id="csvInfo">
+                    <h4>📊 File Information</h4>
+                    <p id="fileName">File: -</p>
+                    <p id="fileSize">Size: -</p>
+                    <p id="rowCount">Rows: -</p>
+                </div>
+                
+                <div class="csv-preview" id="csvPreview">
+                    <h4 style="color: #7c3aed; margin-bottom: 15px;">📋 CSV Preview (First 5 rows)</h4>
+                    <div id="previewTable"></div>
+                </div>
+                
+                <button class="btn btn-upload" id="uploadBtn" onclick="uploadToGoogleSheets()" disabled>
+                    🚀 Upload to Google Sheets
+                </button>
+            </div>
+
+            <div class="control-group">
+                <button class="btn btn-primary" onclick="fetchData()">
+                    🔄 Sync Data
+                </button>
+                <select id="reportType">
+                    <option value="delivery">📦 DSR Report</option>
+                    <option value="hourly">⏰ Hourly Report</option>
+                </select>
+                <select id="bjFilter" style="display: none;">
+                    <option value="overall">Overall</option>
+                    <option value="swa">SWA</option>
+                    <option value="standard">Standard</option>
+                    <option value="premium">Premium</option>
+                </select>
+                <button class="btn btn-secondary" onclick="generateReport()" id="generateBtn" disabled>
+                    📊 Generate Report
+                </button>
+                <button class="btn btn-secondary" onclick="takeScreenshot()" id="screenshotBtn" disabled>
+                    📸 Copy to Clipboard
+                </button>
+            </div>
+            
+            <div class="bj-filter-container" id="bjFilterButtons" style="display: none;">
+                <button class="bj-filter-btn overall active" onclick="filterByBJ('overall')">Overall</button>
+                <button class="bj-filter-btn swa" onclick="filterByBJ('swa')">SWA</button>
+                <button class="bj-filter-btn standard" onclick="filterByBJ('standard')">Standard</button>
+                <button class="bj-filter-btn premium" onclick="filterByBJ('premium')">Premium</button>
+            </div>
+        </div>
+
+        <div class="status" id="status">Ready to upload CSV or sync existing data - choose your option above</div>
+
+        <div class="report-container" id="reportContainer" style="display: none;">
+            <div class="report-header">
+                <h2 class="report-title" id="reportTitle">Analytics Dashboard</h2>
+                <p class="report-date" id="reportDate"></p>
+            </div>
+            <div id="reportContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            SHEET_ID: '1xT6d0kWEKULObbXCy6ue66HiDwioIUZv0nG9vJutUys',
+            API_KEY: 'AIzaSyBiKk6doMpNjAXi_C-dSANYgm7rwiIvnII',
+            DSR_SHEET_NAME: 'DSR pvt',
+            DSR_RANGE: 'A3:J39',
+            HOURLY_SHEET_NAME: 'Hourly DSR',
+            HOURLY_RANGE: 'A2:Z45',
+            // Google Apps Script Web App URL for CSV upload
+            UPLOAD_URL: 'https://script.google.com/macros/s/AKfycby0vd9IPd_I1AHRg4SLrvkUdQEdUf6wKwAKKYs9RcFx6l9gUB1Dkg-WNCGcqdyj1QxQjQ/exec'
+        };
+
+        let sheetData = [];
+        let hourlyData = [];
+        let sortedData = [];
+        let currentSort = { column: -1, ascending: true };
+        let currentHourlySort = { column: -1, ascending: true };
+        let hourlyColumns = [];
+        let csvData = null;
+        let parsedCsvData = null;
+        let currentBJFilter = 'overall';
+        let bjColumnIndex = -1;
+
+        // Initialize drag and drop functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadSection = document.getElementById('uploadSection');
+            const fileInput = document.getElementById('csvFile');
+            const reportTypeSelect = document.getElementById('reportType');
+
+            // Toggle BJ filter visibility based on report type
+            reportTypeSelect.addEventListener('change', function() {
+                const isDSRReport = this.value === 'delivery';
+                document.getElementById('bjFilter').style.display = isDSRReport ? 'block' : 'none';
+                document.getElementById('bjFilterButtons').style.display = isDSRReport ? 'flex' : 'none';
+            });
+
+            // Drag and drop events
+            uploadSection.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadSection.classList.add('drag-over');
+            });
+
+            uploadSection.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                uploadSection.classList.remove('drag-over');
+            });
+
+            uploadSection.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadSection.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            // File input change event
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+        });
+
+        function handleFileSelect(file) {
+            // Validate file type
+            const validTypes = ['.csv', '.xlsx', '.xls'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            
+            if (!validTypes.includes(fileExtension)) {
+                setStatus('❌ Please select a valid CSV or Excel file', 'error');
+                return;
+            }
+
+            // Show file information
+            document.getElementById('fileName').textContent = `File: ${file.name}`;
+            document.getElementById('fileSize').textContent = `Size: ${formatFileSize(file.size)}`;
+            document.getElementById('csvInfo').style.display = 'block';
+
+            setStatus('📊 Processing file...', 'loading');
+
+            if (fileExtension === '.csv') {
+                parseCSV(file);
+            } else {
+                parseExcel(file);
+            }
+        }
+
+        function parseCSV(file) {
+            Papa.parse(file, {
+                header: false,
+                skipEmptyLines: true,
+                dynamicTyping: true,
+                delimitersToGuess: [',', '\t', '|', ';'],
+                complete: function(results) {
+                    if (results.errors.length > 0) {
+                        setStatus('❌ Error parsing CSV file', 'error');
+                        console.error('CSV parsing errors:', results.errors);
+                        return;
+                    }
+                    
+                    parsedCsvData = results.data;
+                    csvData = results.data;
+                    
+                    document.getElementById('rowCount').textContent = `Rows: ${csvData.length}`;
+                    displayCSVPreview();
+                    setStatus('✅ CSV file processed successfully! Ready to upload to Google Sheets.', 'success');
+                    document.getElementById('uploadBtn').disabled = false;
+                },
+                error: function(error) {
+                    setStatus('❌ Error reading CSV file', 'error');
+                    console.error('CSV error:', error);
+                }
+            });
+        }
+
+        function parseExcel(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    // For Excel files, we'll convert to CSV format first
+                    // This is a simplified approach - in production, you might want to use SheetJS
+                    setStatus('⚠️ Excel files detected. Please convert to CSV format for best compatibility.', 'error');
+                } catch (error) {
+                    setStatus('❌ Error parsing Excel file', 'error');
+                    console.error('Excel parsing error:', error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function displayCSVPreview() {
+            if (!csvData || csvData.length === 0) return;
+
+            const previewRows = csvData.slice(0, 6); // Show first 6 rows (including header)
+            const maxCols = Math.max(...previewRows.map(row => row.length));
+
+            let tableHTML = '<table style="width: 100%; border-collapse: collapse; font-size: 12px;">';
+            
+            previewRows.forEach((row, index) => {
+                tableHTML += '<tr>';
+                for (let i = 0; i < maxCols; i++) {
+                    const cellValue = row[i] || '';
+                    const isHeader = index === 0;
+                    const cellStyle = isHeader ? 
+                        'background: linear-gradient(135deg, #a855f7, #7c3aed); color: white; padding: 8px; border: 1px solid #7c3aed; font-weight: 600;' :
+                        'padding: 8px; border: 1px solid #e5e7eb; background: white;';
+                    
+                    tableHTML += `<td style="${cellStyle}">${cellValue}</td>`;
+                }
+                tableHTML += '</tr>';
+            });
+            
+            tableHTML += '</table>';
+            
+            document.getElementById('previewTable').innerHTML = tableHTML;
+            document.getElementById('csvPreview').style.display = 'block';
+        }
+
+        async function uploadToGoogleSheets() {
+            if (!csvData) {
+                setStatus('❌ No CSV data to upload', 'error');
+                return;
+            }
+
+            setStatus('🚀 Uploading to Google Sheets...', 'loading');
+            showProgress(0);
+
+            try {
+                const reportType = document.getElementById('reportType').value;
+                const sheetName = reportType === 'hourly' ? CONFIG.HOURLY_SHEET_NAME : CONFIG.DSR_SHEET_NAME;
+
+                // Prepare the data payload
+                const payload = {
+                    sheetId: CONFIG.SHEET_ID,
+                    sheetName: sheetName,
+                    data: csvData,
+                    reportType: reportType
+                };
+
+                showProgress(30);
+
+                // Upload to Google Apps Script
+                const response = await fetch(CONFIG.UPLOAD_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                showProgress(70);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                showProgress(100);
+
+                if (result.success) {
+                    setStatus('✅ Data uploaded successfully to Google Sheets!', 'success');
+                    document.getElementById('generateBtn').disabled = false;
+                    
+                    // Auto-fetch the updated data
+                    setTimeout(() => {
+                        fetchData();
+                    }, 1000);
+                } else {
+                    throw new Error(result.error || 'Upload failed');
+                }
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                setStatus(`❌ Upload failed: ${error.message}`, 'error');
+                
+                // Fallback: Show manual upload instructions
+                showManualUploadInstructions();
+            } finally {
+                hideProgress();
+            }
+        }
+
+        function showManualUploadInstructions() {
+            const instructions = `
+                <div style="background: #fef3c7; border: 2px solid #f59e0b; border-radius: 15px; padding: 20px; margin: 20px 0;">
+                    <h4 style="color: #92400e; margin-bottom: 15px;">📋 Manual Upload Instructions</h4>
+                    <p style="color: #92400e; margin: 5px 0;"><strong>1.</strong> Open your Google Sheet: <a href="https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}" target="_blank">Click Here</a></p>
+                    <p style="color: #92400e; margin: 5px 0;"><strong>2.</strong> Copy the CSV data from the preview above</p>
+                    <p style="color: #92400e; margin: 5px 0;"><strong>3.</strong> Paste it into the appropriate sheet tab</p>
+                    <p style="color: #92400e; margin: 5px 0;"><strong>4.</strong> Come back and click "Sync Data" to generate reports</p>
+                </div>
+            `;
+            
+            document.getElementById('csvPreview').innerHTML += instructions;
+        }
+
+        function showProgress(percentage) {
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            
+            progressBar.style.display = 'block';
+            progressFill.style.width = percentage + '%';
+        }
+
+        function hideProgress() {
+            setTimeout(() => {
+                document.getElementById('progressBar').style.display = 'none';
+                document.getElementById('progressFill').style.width = '0%';
+            }, 1000);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function setStatus(message, type = 'loading') {
+            const statusEl = document.getElementById('status');
+            if (type === 'loading') {
+                statusEl.innerHTML = `<span class="loading-spinner"></span>${message}`;
+            } else {
+                statusEl.textContent = message;
+            }
+            statusEl.className = `status ${type}`;
+        }
+
+        async function fetchData() {
+            setStatus('🔄 Syncing data from Google Sheets...', 'loading');
+            
+            const reportType = document.getElementById('reportType').value;
+            const sheetNames = reportType === 'hourly' ? 
+                ['Hourly DSR', 'HourlyDSR', 'Hourly_DSR', "'Hourly DSR'"] :
+                ['DSR pvt', '**DSR pvt**', 'DSR%20pvt', "'DSR pvt'", "'**DSR pvt**'", 'Sheet1', 'Sheet'];
+            
+            const range = reportType === 'hourly' ? CONFIG.HOURLY_RANGE : CONFIG.DSR_RANGE;
+            
+            for (const sheetName of sheetNames) {
+                try {
+                    setStatus(`🔄 Connecting to "${sheetName}" with range ${range}...`, 'loading');
+                    
+                    const encodedSheetName = encodeURIComponent(sheetName);
+                    const fullRange = `${encodedSheetName}!${range}`;
+                    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${fullRange}?key=${CONFIG.API_KEY}`;
+                    
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        continue;
+                    }
+                    
+                    if (data.values && data.values.length > 0) {
+                        if (reportType === 'hourly') {
+                            hourlyData = data.values;
+                        } else {
+                            sheetData = data.values;
+                            // Find BJ column index
+                            const headers = sheetData[0];
+                            bjColumnIndex = headers.findIndex(h => h && h.toLowerCase().includes('bj'));
+                        }
+                        setStatus(`✅ Successfully synchronized ${data.values.length - 1} records from: "${sheetName}"`, 'success');
+                        document.getElementById('generateBtn').disabled = false;
+                        showDataPreview();
+                        return;
+                    }
+                } catch (error) {
+                    continue;
+                }
+            }
+            
+            setStatus(`❌ Unable to access data. Please ensure the Google Sheet is publicly accessible.`, 'error');
+        }
+
+        function showDataPreview() {
+            const container = document.getElementById('reportContainer');
+            const content = document.getElementById('reportContent');
+            const reportType = document.getElementById('reportType').value;
+            const currentData = reportType === 'hourly' ? hourlyData : sheetData;
+            
+            if (currentData.length === 0) return;
+            
+            const headers = currentData[0];
+            const dataRows = currentData.slice(1, 6);
+            
+            content.innerHTML = `
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h3 style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.8rem; font-weight: 700;">📋 Data Preview</h3>
+                    <p style="color: #6b7280; font-size: 1.2rem; margin-top: 10px;">Showing first 5 of ${currentData.length - 1} total records</p>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>${headers.map(h => `<th>${h || 'Empty'}</th>`).join('')}</tr>
+                    </thead>
+                    <tbody>
+                        ${dataRows.map(row => `<tr>${headers.map((_, i) => `<td>${row[i] || ''}</td>`).join('')}</tr>`).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            document.getElementById('reportTitle').textContent = '📊 Data Preview';
+            document.getElementById('reportDate').textContent = `Last synchronized: ${new Date().toLocaleString()}`;
+            container.style.display = 'block';
+        }
+
+        function generateReport() {
+            const reportType = document.getElementById('reportType').value;
+            const currentData = reportType === 'hourly' ? hourlyData : sheetData;
+            
+            if (currentData.length === 0) {
+                setStatus('❌ No data available. Please sync data first.', 'error');
+                return;
+            }
+
+            setStatus('📊 Generating advanced analytics...', 'loading');
+
+            setTimeout(() => {
+                try {
+                    if (reportType === 'hourly') {
+                        generateHourlyReport();
+                    } else {
+                        generateDSRReport();
+                    }
+                    setStatus('✅ Analytics generated successfully!', 'success');
+                    document.getElementById('screenshotBtn').disabled = false;
+                } catch (error) {
+                    console.error('Error generating report:', error);
+                    setStatus('❌ Error generating analytics', 'error');
+                }
+            }, 500);
+        }
+
+        function filterByBJ(filterType) {
+            currentBJFilter = filterType;
+            
+            // Update active button state
+            document.querySelectorAll('.bj-filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`.bj-filter-btn.${filterType}`).classList.add('active');
+            
+            // Regenerate the report with the new filter
+            generateDSRReport();
+        }
+
+        function generateDSRReport() {
+            if (sheetData.length < 2) {
+                setStatus('❌ Insufficient data for DSR analytics', 'error');
+                return;
+            }
+
+            const headers = sheetData[0];
+            let dataRows = sheetData.slice(1, -1);
+            
+            // Filter data based on BJ type if not "overall"
+            if (currentBJFilter !== 'overall' && bjColumnIndex !== -1) {
+                dataRows = dataRows.filter(row => {
+                    const bjValue = row[bjColumnIndex] ? row[bjColumnIndex].toString().toLowerCase() : '';
+                    return bjValue.includes(currentBJFilter.toLowerCase());
+                });
+                
+                if (dataRows.length === 0) {
+                    setStatus(`❌ No data found for ${currentBJFilter} BJ type`, 'error');
+                    return;
+                }
+            }
+
+            const driverNameIndex = 0;
+            const cashInAssociateIndex = headers.findIndex(h => h && h.toLowerCase().includes('cash in associate'));
+            const cashAtStationIndex = headers.findIndex(h => h && h.toLowerCase().includes('cash_at_station'));
+            const deliveredIndex = headers.findIndex(h => h && h.toLowerCase().includes('delivered') && !h.toLowerCase().includes('total'));
+            const failedIndex = headers.findIndex(h => h && h.toLowerCase().includes('delivery failed'));
+            const rejectedIndex = headers.findIndex(h => h && h.toLowerCase().includes('delivery rejected'));
+            const inTransitIndex = headers.findIndex(h => h && h.toLowerCase().includes('in transit'));
+            const grandTotalIndex = headers.findIndex(h => h && h.toLowerCase().includes('grand total'));
+
+            let totalDelivered = 0;
+            let totalFailed = 0;
+            let totalRejected = 0;
+            let totalInTransit = 0;
+            let totalGrandTotal = 0;
+
+            dataRows.forEach(row => {
+                const cashInAssociate = parseInt(row[cashInAssociateIndex] || '0') || 0;
+                const cashAtStation = parseInt(row[cashAtStationIndex] || '0') || 0;
+                const delivered = parseInt(row[deliveredIndex] || '0') || 0;
+                const totalDeliveredForRow = cashInAssociate + cashAtStation + delivered;
+                
+                totalDelivered += totalDeliveredForRow;
+                totalFailed += parseInt(row[failedIndex] || '0') || 0;
+                totalRejected += parseInt(row[rejectedIndex] || '0') || 0;
+                totalInTransit += parseInt(row[inTransitIndex] || '0') || 0;
+                totalGrandTotal += parseInt(row[grandTotalIndex] || '0') || 0;
+            });
+
+            const overallDeliveryRate = totalGrandTotal > 0 ? ((totalDelivered / totalGrandTotal) * 100).toFixed(2) : '0.00';
+
+            const tableHeaders = [
+                'Driver Name',
+                'Total Delivered',
+                'Delivery Failed',
+                'Delivery Rejected',
+                'In Transit (DS → Customer)',
+                'Grand Total',
+                'Delivery %',
+                'Attempt +Reject %'
+            ];
+
+            // Set report theme based on BJ filter
+            const reportContainer = document.getElementById('reportContainer');
+            reportContainer.className = `report-container report-${currentBJFilter}`;
+            
+            // Set report title based on BJ filter
+            const reportTitle = currentBJFilter === 'overall' ? 
+                '📦 Delivery Performance Report' : 
+                `📦 ${currentBJFilter.charAt(0).toUpperCase() + currentBJFilter.slice(1)} Delivery Performance Report`;
+
+            const content = `
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">${totalDelivered}</div>
+                        <div class="metric-label">Total Delivered</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${totalFailed + totalRejected}</div>
+                        <div class="metric-label">Failed + Rejected</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${totalInTransit}</div>
+                        <div class="metric-label">Out On Road</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${overallDeliveryRate}%</div>
+                        <div class="metric-label">Overall Delivery %</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3 style="text-align: center; margin-bottom: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 2rem; font-weight: 700;">${reportTitle}</h3>
+                    <table class="data-table" id="performanceTable">
+                        <thead>
+                            <tr>
+                                ${tableHeaders.map((header, index) => `<th onclick="sortTable(${index})">${header}<span class="sort-icon" id="sort-${index}">⇅</span></th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Process data for sorting
+            sortedData = dataRows.map(row => {
+                const driverName = row[driverNameIndex] || '';
+                const cashInAssociate = parseInt(row[cashInAssociateIndex] || '0') || 0;
+                const cashAtStation = parseInt(row[cashAtStationIndex] || '0') || 0;
+                const delivered = parseInt(row[deliveredIndex] || '0') || 0;
+                const totalDeliveredForRow = cashInAssociate + cashAtStation + delivered;
+                const failed = parseInt(row[failedIndex] || '0') || 0;
+                const rejected = parseInt(row[rejectedIndex] || '0') || 0;
+                const inTransit = parseInt(row[inTransitIndex] || '0') || 0;
+                const grandTotal = parseInt(row[grandTotalIndex] || '0') || 0;
+                
+                const deliveryPercent = grandTotal > 0 ? ((totalDeliveredForRow / grandTotal) * 100).toFixed(2) : '0.00';
+                const attemptRejectPercent = grandTotal > 0 ? (((failed + rejected) / grandTotal) * 100).toFixed(2) : '0.00';
+                
+                return {
+                    driverName,
+                    delivered: totalDeliveredForRow,
+                    failed,
+                    rejected,
+                    inTransit,
+                    grandTotal,
+                    deliveryPercent: parseFloat(deliveryPercent),
+                    attemptRejectPercent: parseFloat(attemptRejectPercent),
+                    deliveryPercentFormatted: deliveryPercent,
+                    attemptRejectPercentFormatted: attemptRejectPercent
+                };
+            }).filter(row => row.driverName.trim() && row.grandTotal > 0);
+
+            updateReport(reportTitle, content);
+            renderTableRows();
+        }
+
+        function generateHourlyReport() {
+            try {
+                if (hourlyData.length < 2) {
+                    setStatus('❌ Insufficient hourly data for analytics', 'error');
+                    return;
+                }
+
+                const headers = hourlyData[0];
+                const dataRows = hourlyData.slice(1, -1);
+
+                const allHourlyColumns = [
+                    '08 am-09 am', '09 am-10 am', '10 am-11 am', '11 am-12 pm', 
+                    '12 pm-01 pm', '01 pm-02 pm', '02 pm-03 pm', '03 pm-04 pm', 
+                    '04 pm-05 pm', '05 pm-06 pm', '06 pm-07 pm', '07 pm-08 pm'
+                ];
+
+                // Find which hour columns have data
+                const hourlyIndices = {};
+                hourlyColumns = [];
+                allHourlyColumns.forEach(hour => {
+                    const index = headers.findIndex(h => h && h.toLowerCase().includes(hour.toLowerCase()));
+                    if (index !== -1) {
+                        hourlyIndices[hour] = index;
+                        // Check if this hour column has any non-empty data
+                        const hasData = dataRows.some(row => {
+                            const value = row[index];
+                            return value && value.toString().trim() !== '';
+                        });
+                        if (hasData) {
+                            hourlyColumns.push(hour);
+                        }
+                    }
+                });
+
+                const driverNameIndex = 0;
+                const outOnRoadIndex = headers.findIndex(h => h && (
+                    h.toLowerCase().includes('out on road') || 
+                    h.toLowerCase().includes('total')
+                ));
+                
+                const specificOutOnRoadIndex = headers.findIndex(h => h && h.toLowerCase().includes('out on road'));
+                const finalOutOnRoadIndex = specificOutOnRoadIndex !== -1 ? specificOutOnRoadIndex : outOnRoadIndex;
+
+                const hourlyData_processed = dataRows.map(row => {
+                    const driverName = row[driverNameIndex] || '';
+                    const outOnRoadValue = row[finalOutOnRoadIndex] || '';
+                    
+                    if (driverName.trim()) {
+                        const hourlyValues = {};
+                        let maxValue = 0;
+                        let totalDelivery = 0;
+                        const outOnRoad = parseInt(outOnRoadValue) || 0;
+                        const hasOutOnRoadData = outOnRoadValue && outOnRoadValue.toString().trim() !== '';
+                        
+                        const rawValues = [];
+                        hourlyColumns.forEach(hour => {
+                            const index = hourlyIndices[hour];
+                            let value = null;
+                            
+                            if (index !== null && row[index] !== undefined && row[index] !== null) {
+                                const cellValue = row[index].toString().trim();
+                                if (cellValue !== '') {
+                                    value = parseInt(cellValue) || 0;
+                                }
+                            }
+                            rawValues.push(value);
+                        });
+                        
+                        let firstDeliveryIndex = -1;
+                        let lastDeliveryIndex = -1;
+                        
+                        for (let i = 0; i < rawValues.length; i++) {
+                            if (rawValues[i] !== null) {
+                                if (firstDeliveryIndex === -1) firstDeliveryIndex = i;
+                                lastDeliveryIndex = i;
+                            }
+                        }
+                        
+                        hourlyColumns.forEach((hour, index) => {
+                            let value = rawValues[index];
+                            
+                            if (value === null) {
+                                if (firstDeliveryIndex !== -1 && lastDeliveryIndex !== -1 && 
+                                    index >= firstDeliveryIndex && index <= lastDeliveryIndex) {
+                                    value = 0;
+                                }
+                                else if (firstDeliveryIndex !== -1 && index < firstDeliveryIndex) {
+                                    value = 0;
+                                }
+                                else if (lastDeliveryIndex !== -1 && index > lastDeliveryIndex && hasOutOnRoadData) {
+                                    value = 0;
+                                }
+                            }
+                            
+                            hourlyValues[hour] = value;
+                            if (value !== null) {
+                                maxValue = Math.max(maxValue, value);
+                                totalDelivery += value;
+                            }
+                        });
+                        
+                        return {
+                            driverName,
+                            hourlyValues,
+                            maxValue,
+                            outOnRoad,
+                            totalDelivery,
+                            firstDeliveryIndex,
+                            lastDeliveryIndex,
+                            hasOutOnRoadData
+                        };
+                    }
+                    return null;
+                }).filter(row => row !== null);
+
+                const grandTotalValues = {};
+                let globalMaxValue = 0;
+                let grandTotalDelivery = 0;
+                hourlyColumns.forEach(hour => {
+                    const total = hourlyData_processed.reduce((sum, row) => {
+                        const value = row.hourlyValues[hour];
+                        return sum + (value !== null ? value : 0);
+                    }, 0);
+                    grandTotalValues[hour] = total;
+                    globalMaxValue = Math.max(globalMaxValue, total);
+                    grandTotalDelivery += total;
+                });
+                const grandTotalOutOnRoad = hourlyData_processed.reduce((sum, row) => sum + (row.outOnRoad || 0), 0);
+
+                const maxHourDeliveryPerAssociate = Math.max(...hourlyData_processed.map(row => row.maxValue));
+
+                // Store processed data for sorting
+                sortedData = hourlyData_processed.slice();
+
+                const content = `
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-value">${hourlyData_processed.length}</div>
+                            <div class="metric-label">Active Drivers</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">${grandTotalOutOnRoad}</div>
+                            <div class="metric-label">Total Out On Road</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">${Math.max(...Object.values(grandTotalValues))}</div>
+                            <div class="metric-label">Maximum Delivered in an Hour</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">${maxHourDeliveryPerAssociate}</div>
+                            <div class="metric-label">Max Individual Delivered</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3 style="text-align: center; margin-bottom: 30px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 2rem; font-weight: 700;">⏰ Hourly Performance Analytics</h3>
+                        <table class="hourly-table" id="hourlyTable">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortHourlyTable(0)">Driver Name<span class="sort-icon" id="hourly-sort-0">⇅</span></th>
+                                    ${hourlyColumns.map((hour, index) => `<th onclick="sortHourlyTable(${index + 1})">${hour}<span class="sort-icon" id="hourly-sort-${index + 1}">⇅</span></th>`).join('')}
+                                    <th onclick="sortHourlyTable(${hourlyColumns.length + 1})">Total Delivery<span class="sort-icon" id="hourly-sort-${hourlyColumns.length + 1}">⇅</span></th>
+                                    <th onclick="sortHourlyTable(${hourlyColumns.length + 2})">Out On Road<span class="sort-icon" id="hourly-sort-${hourlyColumns.length + 2}">⇅</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="hourlyTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                updateReport('⏰ Hourly Performance Analytics', content);
+                renderHourlyTableRows();
+                
+            } catch (error) {
+                console.error('Error in generateHourlyReport:', error);
+                setStatus('❌ Error generating hourly analytics: ' + error.message, 'error');
+            }
+        }
+
+        function sortTable(columnIndex) {
+            if (!sortedData || sortedData.length === 0) {
+                console.log('No data to sort');
+                return;
+            }
+
+            const columns = ['driverName', 'delivered', 'failed', 'rejected', 'inTransit', 'grandTotal', 'deliveryPercent', 'attemptRejectPercent'];
+            const sortKey = columns[columnIndex];
+            
+            if (currentSort.column === columnIndex) {
+                currentSort.ascending = !currentSort.ascending;
+            } else {
+                currentSort.column = columnIndex;
+                currentSort.ascending = true;
+            }
+            
+            // Update sort icons
+            for (let i = 0; i < 8; i++) {
+                const icon = document.getElementById(`sort-${i}`);
+                if (icon) {
+                    if (i === columnIndex) {
+                        icon.textContent = currentSort.ascending ? '↑' : '↓';
+                        icon.classList.add('active');
+                    } else {
+                        icon.textContent = '⇅';
+                        icon.classList.remove('active');
+                    }
+                }
+            }
+            
+            // Sort the data
+            sortedData.sort((a, b) => {
+                let aVal = a[sortKey];
+                let bVal = b[sortKey];
+                
+                if (typeof aVal === 'string') {
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }
+                
+                if (currentSort.ascending) {
+                    return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+                } else {
+                    return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+                }
+            });
+            
+            renderTableRows();
+        }
+
+        function sortHourlyTable(columnIndex) {
+            if (!sortedData || sortedData.length === 0) {
+                console.log('No hourly data to sort');
+                return;
+            }
+
+            const columns = ['driverName', ...hourlyColumns, 'totalDelivery', 'outOnRoad'];
+            const sortKey = columns[columnIndex];
+            
+            if (currentHourlySort.column === columnIndex) {
+                currentHourlySort.ascending = !currentHourlySort.ascending;
+            } else {
+                currentHourlySort.column = columnIndex;
+                currentHourlySort.ascending = true;
+            }
+            
+            // Update sort icons
+            for (let i = 0; i < columns.length; i++) {
+                const icon = document.getElementById(`hourly-sort-${i}`);
+                if (icon) {
+                    if (i === columnIndex) {
+                        icon.textContent = currentHourlySort.ascending ? '↑' : '↓';
+                        icon.classList.add('active');
+                    } else {
+                        icon.textContent = '⇅';
+                        icon.classList.remove('active');
+                    }
+                }
+            }
+            
+            // Sort the data
+            sortedData.sort((a, b) => {
+                let aVal, bVal;
+                
+                if (sortKey === 'totalDelivery') {
+                    aVal = a.totalDelivery;
+                    bVal = b.totalDelivery;
+                } else if (sortKey === 'outOnRoad') {
+                    aVal = a.outOnRoad;
+                    bVal = b.outOnRoad;
+                } else if (sortKey === 'driverName') {
+                    aVal = a.driverName.toLowerCase();
+                    bVal = b.driverName.toLowerCase();
+                } else {
+                    // It's an hourly column
+                    aVal = a.hourlyValues[sortKey];
+                    bVal = b.hourlyValues[sortKey];
+                }
+                
+                // Handle null values
+                if (aVal === null && bVal === null) return 0;
+                if (aVal === null) return currentHourlySort.ascending ? 1 : -1;
+                if (bVal === null) return currentHourlySort.ascending ? -1 : 1;
+                
+                if (currentHourlySort.ascending) {
+                    return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+                } else {
+                    return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+                }
+            });
+            
+            renderHourlyTableRows();
+        }
+
+        function renderTableRows() {
+            const tableBody = document.getElementById('tableBody');
+            if (!tableBody || !sortedData) return;
+            
+            const rowsHtml = sortedData.map(row => {
+                const deliveryVal = row.deliveryPercent;
+                const rejectVal = row.attemptRejectPercent;
+                
+                let deliveryStyle = '';
+                if (deliveryVal >= 95) deliveryStyle = 'background: linear-gradient(135deg, #43e97b, #38f9d7); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(67, 233, 123, 0.6); animation: glow-green 2s ease-in-out infinite alternate;';
+                else if (deliveryVal >= 85) deliveryStyle = 'background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(79, 172, 254, 0.5);';
+                else if (deliveryVal >= 75) deliveryStyle = 'background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(102, 126, 234, 0.4);';
+                else if (deliveryVal >= 60) deliveryStyle = 'background: linear-gradient(135deg, #ffecd2, #fcb69f); color: #8b4513; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(252, 182, 159, 0.4);';
+                else deliveryStyle = 'background: linear-gradient(135deg, #fa709a, #fee140); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(250, 112, 154, 0.6); animation: pulse-warning 2s infinite;';
+                
+                let rejectStyle = '';
+                if (rejectVal < 2) rejectStyle = 'background: linear-gradient(135deg, #43e97b, #38f9d7); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(67, 233, 123, 0.6);';
+                else if (rejectVal < 5) rejectStyle = 'background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(79, 172, 254, 0.5);';
+                else if (rejectVal < 10) rejectStyle = 'background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(102, 126, 234, 0.4);';
+                else if (rejectVal < 15) rejectStyle = 'background: linear-gradient(135deg, #ffecd2, #fcb69f); color: #8b4513; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(252, 182, 159, 0.4);';
+                else rejectStyle = 'background: linear-gradient(135deg, #fa709a, #fee140); color: white; padding: 6px 12px; border-radius: 15px; box-shadow: 0 0 15px rgba(250, 112, 154, 0.6); animation: pulse-warning 2s infinite;';
+                
+                return `<tr>
+                    <td class="driver-name">${row.driverName}</td>
+                    <td><strong>${row.delivered}</strong></td>
+                    <td>${row.failed}</td>
+                    <td>${row.rejected}</td>
+                    <td>${row.inTransit}</td>
+                    <td><strong style="color: #667eea;">${row.grandTotal}</strong></td>
+                    <td class="percentage"><span style="${deliveryStyle}">${row.deliveryPercentFormatted}%</span></td>
+                    <td class="percentage"><span style="${rejectStyle}">${row.attemptRejectPercentFormatted}%</span></td>
+                </tr>`;
+            });
+            
+            const overallDeliveryRate = (sortedData.reduce((sum, row) => sum + (row.delivered || 0), 0) / sortedData.reduce((sum, row) => sum + (row.grandTotal || 0), 0) * 100).toFixed(2);
+            const overallAttemptRejectRate = ((sortedData.reduce((sum, row) => sum + (row.failed || 0) + (row.rejected || 0), 0)) / sortedData.reduce((sum, row) => sum + (row.grandTotal || 0), 0) * 100).toFixed(2);
+            
+            rowsHtml.push(`<tr class="total-row">
+                <td class="driver-name"><strong>Grand Total</strong></td>
+                <td><strong>${sortedData.reduce((sum, row) => sum + (row.delivered || 0), 0)}</strong></td>
+                <td><strong>${sortedData.reduce((sum, row) => sum + (row.failed || 0), 0)}</strong></td>
+                <td><strong>${sortedData.reduce((sum, row) => sum + (row.rejected || 0), 0)}</strong></td>
+                <td><strong>${sortedData.reduce((sum, row) => sum + (row.inTransit || 0), 0)}</strong></td>
+                <td><strong>${sortedData.reduce((sum, row) => sum + (row.grandTotal || 0), 0)}</strong></td>
+                <td class="percentage"><strong>${overallDeliveryRate}%</strong></td>
+                <td class="percentage"><strong>${overallAttemptRejectRate}%</strong></td>
+            </tr>`);
+            
+            tableBody.innerHTML = rowsHtml.join('');
+        }
+
+        function renderHourlyTableRows() {
+            const tableBody = document.getElementById('hourlyTableBody');
+            if (!tableBody || !sortedData) return;
+
+            // Recalculate grand totals and max values for rendering
+            const grandTotalValues = {};
+            let globalMaxValue = 0;
+            let grandTotalDelivery = 0;
+            hourlyColumns.forEach(hour => {
+                const total = sortedData.reduce((sum, row) => {
+                    const value = row.hourlyValues[hour];
+                    return sum + (value !== null ? value : 0);
+                }, 0);
+                grandTotalValues[hour] = total;
+                globalMaxValue = Math.max(globalMaxValue, total);
+                grandTotalDelivery += total;
+            });
+            const grandTotalOutOnRoad = sortedData.reduce((sum, row) => sum + (row.outOnRoad || 0), 0);
+
+            // Helper functions
+            const getColorScale = (value, maxValue) => {
+                if (value === null) return '';
+                
+                if (value === 0) return 'background-color: #fee2e2; color: #991b1b; font-weight: 600;';
+                
+                const intensity = maxValue > 0 ? value / maxValue : 0;
+                
+                if (intensity >= 0.9) return 'background-color: #dcfce7; color: #166534; font-weight: 700;';
+                if (intensity >= 0.7) return 'background-color: #dbeafe; color: #1d4ed8; font-weight: 600;';
+                if (intensity >= 0.5) return 'background-color: #e0e7ff; color: #3730a3; font-weight: 600;';
+                if (intensity >= 0.3) return 'background-color: #fef3c7; color: #92400e; font-weight: 500;';
+                if (intensity >= 0.1) return 'background-color: #fef2f2; color: #dc2626; font-weight: 500;';
+                return 'background-color: #f9fafb; color: #374151; font-weight: 400;';
+            };
+            
+            const rowsHtml = sortedData.map((row, index) => {
+                const rowBg = index % 2 === 1 ? 'background-color: #f8fafc;' : '';
+                
+                const hourlyRowHtml = hourlyColumns.map(hour => {
+                    const value = row.hourlyValues[hour];
+                    const style = getColorScale(value, row.maxValue);
+                    const displayValue = value === null ? '' : value;
+                    
+                    return `<td style="${style}">${displayValue}</td>`;
+                }).join('');
+                
+                return `<tr style="${rowBg}">
+                    <td class="driver-name">${row.driverName}</td>
+                    ${hourlyRowHtml}
+                    <td style="font-weight: 700; color: #1f2937;"><strong>${row.totalDelivery}</strong></td>
+                    <td style="font-weight: 700; color: #1f2937;"><strong>${row.outOnRoad || ''}</strong></td>
+                </tr>`;
+            });
+            
+            const grandTotalRowHtml = hourlyColumns.map(hour => {
+                const value = grandTotalValues[hour] || 0;
+                const style = 'background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; font-weight: 700;';
+                return `<td style="${style}">${value}</td>`;
+            }).join('');
+            
+            rowsHtml.push(`<tr style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                <td class="driver-name" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; font-weight: 700;"><strong>Grand Total</strong></td>
+                ${grandTotalRowHtml}
+                <td style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; font-weight: 700;"><strong>${grandTotalDelivery}</strong></td>
+                <td style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; font-weight: 700;"><strong>${grandTotalOutOnRoad}</strong></td>
+            </tr>`);
+            
+            tableBody.innerHTML = rowsHtml.join('');
+        }
+
+        function updateReport(title, content) {
+            document.getElementById('reportTitle').textContent = title;
+            document.getElementById('reportDate').textContent = `Generated on ${new Date().toLocaleString()}`;
+            document.getElementById('reportContent').innerHTML = content;
+            document.getElementById('reportContainer').style.display = 'block';
+        }
+
+        async function takeScreenshot() {
+            const reportType = document.getElementById('reportType').value;
+            
+            if (reportType === 'hourly') {
+                const hourlyTable = document.getElementById('hourlyTable');
+                if (!hourlyTable) {
+                    setStatus('❌ No Hourly Performance Analytics to capture. Please generate the report first.', 'error');
+                    return;
+                }
+
+                setStatus('📸 Capturing Hourly Performance Analytics...', 'loading');
+
+                try {
+                    const canvas = await html2canvas(hourlyTable.parentElement, {
+                        backgroundColor: '#ffffff',
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        height: hourlyTable.parentElement.scrollHeight,
+                        width: hourlyTable.parentElement.scrollWidth
+                    });
+
+                    canvas.toBlob(async (blob) => {
+                        try {
+                            await navigator.clipboard.write([
+                                new ClipboardItem({ 'image/png': blob })
+                            ]);
+                            setStatus('✅ Hourly Performance Analytics exported to clipboard!', 'success');
+                        } catch (clipboardError) {
+                            console.error('Error copying to clipboard:', clipboardboardError);
+                            setStatus('❌ Could not copy to clipboard. Browser may not support this feature.', 'error');
+                        }
+                    });
+
+                } catch (error) {
+                    console.error('Error taking screenshot:', error);
+                    setStatus('❌ Error capturing analytics', 'error');
+                }
+            } else {
+                const performanceTable = document.getElementById('performanceTable');
+                if (!performanceTable) {
+                    setStatus('❌ No Performance Analytics to capture. Please generate the report first.', 'error');
+                    return;
+                }
+
+                setStatus('📸 Capturing Performance Analytics...', 'loading');
+
+                try {
+                    const canvas = await html2canvas(performanceTable.parentElement, {
+                        backgroundColor: '#ffffff',
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        height: performanceTable.parentElement.scrollHeight,
+                        width: performanceTable.parentElement.scrollWidth
+                    });
+
+                    canvas.toBlob(async (blob) => {
+                        try {
+                            await navigator.clipboard.write([
+                                new ClipboardItem({ 'image/png': blob })
+                            ]);
+                            setStatus('✅ Performance Analytics exported to clipboard!', 'success');
+                        } catch (clipboardError) {
+                            console.error('Error copying to clipboard:', clipboardError);
+                            setStatus('❌ Could not copy to clipboard. Browser may not support this feature.', 'error');
+                        }
+                    });
+
+                } catch (error) {
+                    console.error('Error taking screenshot:', error);
+                    setStatus('❌ Error capturing analytics', 'error');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
